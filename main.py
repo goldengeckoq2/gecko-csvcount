@@ -9,6 +9,7 @@ import os
 
 d = os.environ.get("MAKEFUN_INPUT_DIR", "/input")
 o = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+TBL = [b"%d\n" % i for i in range(1024)]  # pre-encoded counts, no % formatting
 for fn in sorted(os.listdir(d)):
     if not fn.endswith(".in"):
         continue
@@ -20,15 +21,14 @@ for fn in sorted(os.listdir(d)):
         lines = data.split(b"\n")
         if data[-1] == 10:
             lines.pop()  # a trailing LF ends the last line; no extra empty one
+        ap = out.append
         for line in lines:
-            if b'"' in line:
-                segs = line.split(b'"')
-                n = 1
-                for s in segs[::2]:  # segments outside quotes
-                    n += s.count(44)
-            else:
+            parts = line.split(b'"')
+            if len(parts) == 1:  # no quotes: every comma is outside
                 n = 1 + line.count(44)
-            out.append(b"%d\n" % n)
+            else:
+                n = 1 + sum([p.count(44) for p in parts[::2]])
+            ap(TBL[n] if n < 1024 else b"%d\n" % n)
 
     with open(os.path.join(o, fn[:-3] + ".out"), "wb") as f:
         f.write(b"".join(out))
